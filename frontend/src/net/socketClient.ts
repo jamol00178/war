@@ -11,7 +11,8 @@ import {
 import { useGameStore } from '../store/useGameStore';
 import { soundEngine } from '../audio/soundEngine';
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
+const RAW_BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
+const BACKEND_URL = RAW_BACKEND_URL.trim().replace(/\/+$/, '');
 const SESSION_KEY = 'space_war_session_v1';
 
 interface SavedSession {
@@ -53,8 +54,10 @@ class SocketClient {
     const socket = io(BACKEND_URL, {
       transports: ['websocket', 'polling'],
       reconnection: true,
-      reconnectionAttempts: 10,
-      reconnectionDelay: 1000,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1200,
+      reconnectionDelayMax: 5000,
+      timeout: 30000,
     });
 
     this.socket = socket;
@@ -223,6 +226,37 @@ class SocketClient {
             resolve({ ok: true });
           } else {
             resolve({ ok: false, error: res?.error ?? 'Could not join room.' });
+          }
+        }
+      );
+    });
+  }
+
+  public quickPlay(playerName: string): Promise<{ ok: boolean; error?: string }> {
+    return new Promise((resolve) => {
+      this.connect().emit(
+        'room:quick_play',
+        { playerName },
+        (res: {
+          ok: boolean;
+          error?: string;
+          room?: RoomInfo;
+          playerId?: string;
+          token?: string;
+          asteroids?: AsteroidObstacle[];
+        }) => {
+          if (res?.ok && res.room && res.playerId && res.token) {
+            saveSession(res.room.id, res.token);
+            useGameStore.getState().setRoomSession(res.room, res.playerId, res.asteroids);
+            if (res.room.status === 'playing') {
+              useGameStore.getState().setPage('arena');
+              soundEngine.startMusic();
+            } else {
+              useGameStore.getState().setPage('waiting-room');
+            }
+            resolve({ ok: true });
+          } else {
+            resolve({ ok: false, error: res?.error ?? 'Could not join quick match.' });
           }
         }
       );

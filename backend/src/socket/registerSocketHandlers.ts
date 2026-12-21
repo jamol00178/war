@@ -120,6 +120,33 @@ export function registerSocketHandlers(io: Server, roomManager: RoomManager): vo
     );
 
     socket.on(
+      'room:quick_play',
+      (
+        payload: { playerName?: unknown },
+        ack?: (res: Record<string, unknown>) => void
+      ) => {
+        if (!limiter.allow(`${socket.id}:quick`, 8, 10000)) {
+          ack?.({ ok: false, error: 'Too many requests. Please wait a moment.' });
+          return;
+        }
+        const playerName = sanitizeText(payload?.playerName, 18, 'Pilot');
+        const res = roomManager.quickPlay({ socketId: socket.id, playerName });
+        socket.join(res.room.id);
+        if (!res.created) {
+          io.to(res.room.id).emit('room:updated', res.room);
+        }
+        io.emit('room:list_result', { rooms: roomManager.getPublicRooms() });
+        ack?.({
+          ok: true,
+          room: res.room,
+          playerId: res.playerId,
+          token: res.token,
+          asteroids: res.asteroids,
+        });
+      }
+    );
+
+    socket.on(
       'room:reconnect',
       (
         payload: { roomId?: unknown; token?: unknown },

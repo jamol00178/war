@@ -277,6 +277,62 @@ export class RoomManager {
     };
   }
 
+  public quickPlay(params: {
+    socketId: string;
+    playerName: string;
+  }): {
+    room: RoomInfo;
+    playerId: string;
+    token: string;
+    asteroids: AsteroidObstacle[];
+    created: boolean;
+  } {
+    // Prefer an open public waiting room, then an open public playing room
+    let targetRoom: RoomRecord | undefined;
+    for (const room of this.rooms.values()) {
+      if (!room.isPrivate && room.status === 'waiting' && room.players.size < room.maxPlayers) {
+        targetRoom = room;
+        break;
+      }
+    }
+    if (!targetRoom) {
+      for (const room of this.rooms.values()) {
+        if (!room.isPrivate && room.status === 'playing' && room.players.size < room.maxPlayers) {
+          targetRoom = room;
+          break;
+        }
+      }
+    }
+
+    if (targetRoom) {
+      const joined = this.joinRoom({
+        socketId: params.socketId,
+        roomId: targetRoom.id,
+        playerName: params.playerName,
+      });
+      if (joined.ok && joined.room && joined.playerId && joined.token && joined.asteroids) {
+        return {
+          room: joined.room,
+          playerId: joined.playerId,
+          token: joined.token,
+          asteroids: joined.asteroids,
+          created: false,
+        };
+      }
+    }
+
+    const created = this.createRoom({
+      socketId: params.socketId,
+      playerName: params.playerName,
+      roomName: 'Public Arena',
+      mode: 'ffa',
+      maxPlayers: 8,
+      durationSec: 180,
+      isPrivate: false,
+    });
+    return { ...created, created: true };
+  }
+
   public reconnectPlayer(params: {
     socketId: string;
     roomId: string;

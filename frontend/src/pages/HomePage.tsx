@@ -15,16 +15,23 @@ import { socketClient } from '../net/socketClient';
 import { soundEngine } from '../audio/soundEngine';
 
 export const HomePage: React.FC = () => {
-  const { setPage, onlinePlayers, publicRooms, leaderboard, setHowToPlayOpen } = useGameStore();
+  const { setPage, onlinePlayers, publicRooms, leaderboard, setHowToPlayOpen, settings, connected } = useGameStore();
+  const [quickLoading, setQuickLoading] = React.useState(false);
 
   useEffect(() => {
     socketClient.requestRooms();
     void socketClient.fetchLeaderboard();
   }, []);
 
-  const handlePlayNow = () => {
+  const handlePlayNow = async () => {
     soundEngine.playClick();
-    setPage('lobby');
+    if (!connected) {
+      setPage('lobby');
+      return;
+    }
+    setQuickLoading(true);
+    await socketClient.quickPlay(settings.playerName);
+    setQuickLoading(false);
   };
 
   return (
@@ -48,11 +55,12 @@ export const HomePage: React.FC = () => {
 
           <div className="flex flex-wrap gap-3 pt-2">
             <button
-              onClick={handlePlayNow}
-              className="flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-7 py-3.5 font-display text-sm font-bold tracking-wider text-white shadow-xl shadow-cyan-500/25 hover:scale-[1.02] hover:brightness-110 transition-all"
+              disabled={quickLoading}
+              onClick={() => void handlePlayNow()}
+              className="flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-7 py-3.5 font-display text-sm font-bold tracking-wider text-white shadow-xl shadow-cyan-500/25 hover:scale-[1.02] hover:brightness-110 disabled:opacity-60 transition-all"
             >
               <Play className="h-5 w-5 fill-current" />
-              PLAY NOW
+              {quickLoading ? 'MATCHING...' : 'PLAY NOW'}
             </button>
 
             <button

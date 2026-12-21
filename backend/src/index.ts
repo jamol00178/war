@@ -12,7 +12,10 @@ import { registerSocketHandlers } from './socket/registerSocketHandlers';
 dotenv.config();
 
 const PORT = Number(process.env.PORT || 3001);
-const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
+const RAW_ORIGINS = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((s) => s.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 const MONGODB_URI = process.env.MONGODB_URI;
 
 async function bootstrap() {
@@ -21,7 +24,17 @@ async function bootstrap() {
   const app = express();
   app.use(helmet({ crossOriginResourcePolicy: false }));
   const allowedOrigin = (origin: string | undefined, cb: (err: Error | null, allow?: boolean) => void) => {
-    if (!origin || origin === CLIENT_ORIGIN || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+    if (!origin) {
+      cb(null, true);
+      return;
+    }
+    const clean = origin.replace(/\/+$/, '');
+    if (
+      RAW_ORIGINS.includes('*') ||
+      RAW_ORIGINS.includes(clean) ||
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(clean) ||
+      /^https:\/\/[a-z0-9-]+\.onrender\.com$/i.test(clean)
+    ) {
       cb(null, true);
     } else {
       cb(new Error('Not allowed by CORS'));

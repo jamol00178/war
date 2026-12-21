@@ -57,6 +57,16 @@ export const LobbyPage: React.FC = () => {
           <button
             onClick={() => {
               soundEngine.playClick();
+              void socketClient.quickPlay(settings.playerName);
+            }}
+            className="mt-6 mr-3 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 hover:brightness-110"
+          >
+            <Swords className="h-4 w-4" />
+            Quick Match
+          </button>
+          <button
+            onClick={() => {
+              soundEngine.playClick();
               setPage('create-room');
             }}
             className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/25 hover:brightness-110"
@@ -80,6 +90,16 @@ export const LobbyPage: React.FC = () => {
           <p className="mt-2 text-sm text-slate-400 max-w-md mx-auto">
             Create a new battle room and share the Room ID with your friends to start playing!
           </p>
+          <button
+            onClick={() => {
+              soundEngine.playClick();
+              void socketClient.quickPlay(settings.playerName);
+            }}
+            className="mt-6 mr-3 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 hover:brightness-110"
+          >
+            <Swords className="h-4 w-4" />
+            Quick Match
+          </button>
           <button
             onClick={() => {
               soundEngine.playClick();
